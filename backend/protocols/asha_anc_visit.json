@@ -1,0 +1,60 @@
+{
+  "task": {
+    "id": "asha-anc-child-visit-v1",
+    "name": "ASHA Antenatal & Child Home Visit",
+    "nameHi": "गर्भवती व बाल घर भेट",
+    "version": "1.0",
+    "owner": "PHC Medical Officer",
+    "description": "Voice-and-vision copilot for ASHA workers during home visits of pregnant women and children under 5. Captures spoken observations in Hindi/Marathi/English, optionally a supporting photo, validates them against the task protocol, detects missing or contradictory evidence, and produces a structured readiness report for expert (Medical Officer / ANM) review.",
+    "mission": "EY Techathon 7.0 - AI for every worker",
+    "authorityBoundary": "Decision support only. RED/AMBER/GREEN flags and readiness verdicts are suggestions. The final clinical decision and referral decision rests with the ANM / Medical Officer. The system never makes a medical diagnosis.",
+    "grounding": "MoHFW ANC / High-Risk Pregnancy guidance, Anemia Mukt Bharat Hb cut-offs, MUAC cut-offs for SAM/MAM, IMCI child danger signs. All cut-offs are configurable in this protocol file."
+  },
+  "stages": [
+    { "id": "register", "name": "Register beneficiary", "nameHi": "लाभार्थी नोंदणी", "requiredEvidence": ["type", "name", "village"], "optionalEvidence": ["age", "ageMonths", "heightCm", "gestWeeks", "husband", "mother", "sex", "prevCsection", "twins"] },
+    { "id": "visit", "name": "Record visit observations", "nameHi": "भेटची माहिती नोंदवा", "requiredEvidence": [], "optionalEvidence": ["gestWeeks", "bpSys", "bpDia", "hb", "muacCm", "weightKg", "transcript", "photo"] },
+    { "id": "report", "name": "Readiness report", "nameHi": "तयारी अहवाल", "requiredEvidence": [], "optionalEvidence": [] }
+  ],
+  "validation": {
+    "ranges": [
+      { "field": "gestWeeks", "type": "pregnant", "min": 4, "max": 42, "unit": "weeks", "en": "Gestation must be 4-42 weeks", "hi": "गर्भावस्था 4-42 सप्ताहांच्यात असावी" },
+      { "field": "bpSys", "type": "pregnant", "min": 90, "max": 200, "unit": "mmHg", "en": "Systolic BP must be 90-200 mmHg", "hi": "सिस्टोलिक बीपी 90-200 mmHg दरम्यान असावा" },
+      { "field": "bpDia", "type": "pregnant", "min": 40, "max": 120, "unit": "mmHg", "en": "Diastolic BP must be 40-120 mmHg", "hi": "डायस्टोलिक बीपी 40-120 mmHg दरम्यान असावा" },
+      { "field": "hb", "type": "pregnant", "min": 4, "max": 20, "unit": "g/dL", "en": "Hb must be 4-20 g/dL", "hi": "हीमोग्लोबिन 4-20 g/dL दरम्यान असावा" },
+      { "field": "muacCm", "type": "child", "min": 8, "max": 30, "unit": "cm", "en": "MUAC must be 8-30 cm", "hi": "MUAC 8-30 सेमी दरम्यान असावा" },
+      { "field": "weightKg", "type": "child", "min": 2, "max": 30, "unit": "kg", "en": "Weight must be 2-30 kg", "hi": "वजन 2-30 kg दरम्यान असावा" },
+      { "field": "age", "type": "pregnant", "min": 12, "max": 50, "unit": "years", "en": "Mother's age must be 12-50 years", "hi": "आईचे वय 12-50 वर्ष दरम्यान असावे" },
+      { "field": "ageMonths", "type": "child", "min": 0, "max": 60, "unit": "months", "en": "Child age must be 0-60 months", "hi": "बालचे वय 0-60 महिने दरम्यान असावे" }
+    ],
+    "contradictions": [
+      { "id": "DENIAL_VS_HIGHBP", "when": { "hasSign": "swelling", "negated": true, "and": [{ "field": "bpSys", "op": ">=", "value": 140 }, { "fieldOrSign": "headache", "op": "present" }] },
+        "en": "Says 'no swelling' but BP is high with headache - re-check BP and swelling before submitting",
+        "hi": "'सूजन नाही' पण बीपी जास्त आणि डोके दुखतंय - सेंड करण्यापूर्वी बीपी आणि सूजन पुन्हा तपासा",
+        "severity": "blocking" },
+      { "id": "WEEKS_REGRESSED", "when": { "comparedToPrevious": "gestWeeks", "op": "<", "byAtLeast": 1 },
+        "en": "Gestation weeks are lower than the previous visit - verify dates before submitting",
+        "hi": "मागील भेटीच्या तुलनेत गर्भाचे सप्ताह कमी दिसत आहेत - तारीखची खात्री करा",
+        "severity": "blocking" },
+      { "id": "HB_IMPLAUSIBLE_JUMP", "when": { "comparedToPrevious": "hb", "op": ">", "value": 3 },
+        "en": "Hb jumped by more than 3 g/dL since the last visit - re-verify the Hb test before submitting",
+        "hi": "मागील तपासणीपासून Hb 3 g/dL पेक्षा जास्त वाढलेला दिसत आहे - Hb तपासणी पुन्हा तपासा",
+        "severity": "warning" },
+      { "id": "SAM_BUT_EATING", "when": { "type": "child", "hasField": "muacCm", "op": "<", "value": 11.5, "and": [{ "sign": "eatingWell" }] },
+        "en": "MUAC suggests severe malnutrition but child reportedly eats well - re-measure MUAC tape before submitting",
+        "hi": "MUAC गंभीर कुपोषण दाखवतो पण बच्चा चांगला खातंय - MUAC टेप पुन्हा मापून घ्या",
+        "severity": "blocking" }
+    ]
+  },
+  "readiness": {
+    "requiredForReview": ["transcript"],
+    "blockingIfMissing": {
+      "pregnant": ["bpSys", "hb"],
+      "child": ["muacCm"]
+    },
+    "blockingIfContradictionSeverity": "blocking",
+    "verdicts": {
+      "READY": "Evidence package complete - ready for Medical Officer / ANM review",
+      "NOT_READY": "Complete missing evidence or resolve contradictions before review"
+    }
+  }
+}

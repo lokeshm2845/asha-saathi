@@ -12,13 +12,15 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
 ON_VERCEL = bool(os.environ.get("VERCEL"))
+
 def _postgres_url():
     # Neon / Vercel Postgres set DATABASE_URL or POSTGRES_URL, or <PREFIX>_URL if a custom prefix was chosen.
     for key in ("DATABASE_URL", "POSTGRES_URL"):
@@ -40,6 +42,11 @@ if PG_URL:
     from psycopg.rows import dict_row
 else:
     DB.parent.mkdir(parents=True, exist_ok=True)
+
+# Load protocol definition
+PROTOCOL_PATH = ROOT / "backend" / "protocols" / "asha_anc_visit.json"
+with open(PROTOCOL_PATH, encoding="utf-8") as f:
+    PROTOCOL = json.load(f)
 
 app = FastAPI(title="ASHA Saathi PHC API")
 
@@ -154,6 +161,10 @@ def cases():
         out.append({"visitId": r["id"], "name": r["name"], "type": r["type"], "village": r["village"], "asha": r["asha_name"],
                     "level": r["level"], "status": r["status"], "createdAt": r["created_at"], "syncedAt": r["synced_at"],
                     "reasons": d.get("reasons", []), "transcript": d.get("transcript", ""), "fields": d.get("fields", {}),
+                    "readiness": d.get("readiness") or _quick_readiness(r["type"], d.get("fields", {}), b),
+                    "validation": d.get("validation"),
+                    "photoCount": len(d.get("photos", [])),
+                    "authorityFlag": bool(d.get("authorityAlert")),
                     "age": b.get("age"), "ageMonths": b.get("ageMonths"), "gestWeeks": b.get("gestWeeks")})
     return out
 
@@ -209,6 +220,147 @@ def reset():
 @app.get("/api/health")
 def health():
     return {"ok": True, "database": "postgres" if PG_URL else ("sqlite-tmp" if ON_VERCEL else "sqlite"), "seedDemo": SEED}
+
+
+# ============================================================================
+# Task protocol, validation and dossier endpoints (EY Techathon 7.0, PS-2)
+# ============================================================================
+
+@app.get("/api/protocol")
+def get_protocol():
+    """Return the ASHA task protocol so the app and dashboard share one source of truth."""
+    return PROTOCOL
+
+
+class ValidateIn(BaseModel):
+    type: str = Field(pattern="^(pregnant|child)$")
+    fields: dict = {}
+    profile: dict = {}
+    previousVisit: Optional[dict] = None
+
+
+def _range_issues(fields: dict, btype: str) -> list[dict]:
+    out = []
+    for rule in PROTOCOL["validation"]["ranges"]:
+        if rule["type"] != btype:
+            continue
+        v = fields.get(rule["field"])
+        if v is None:
+            continue
+        if not (rule["min"] <= v <= rule["max"]):
+            out.append({"code": "RANGE_" + rule["field"].upper(), "field": rule["field"], "value": v,
+                        "en": f"{rule['en']} (recorded {v} {rule['unit']})", "hi": rule["hi"], "severity": "warning"})
+    return out
+
+
+def _quick_readiness(btype: str, fields: dict, profile: dict) -> str:
+    res = validate(ValidateIn(type=btype, fields=fields or {}, profile=profile or {}))
+    return res["verdict"]
+
+
+def _contradiction_issues(fields: dict, profile: dict, prev: Optional[dict], btype: str = "pregnant") -> list[dict]:
+    out = []
+    raw = str(fields.get("raw", "")).lower()
+    for rule in PROTOCOL["validation"]["contradictions"]:
+        rid = rule["id"]
+        when = rule["when"]
+        hit = False
+        # DENIAL_VS_HIGHBP: swelling denied in Hinglish/Hindi/Marathi but high BP + headache
+        if rid == "DENIAL_VS_HIGHBP":
+            denied_swelling = any(w in raw for w in [
+                "sujan nahi", "soojan nahi", "swelling nahi", "no swelling",
+                "सूजन नहीं", "सूजन नही", "सूजन नाही", "सूज नाही", "सूज नहीं"
+            ])
+            high_bp = (fields.get("bpSys") or 0) >= 140
+            headache = bool(fields.get("headache")) or any(w in raw for w in [
+                "sir dard", "sar dard", "सिर दर्द", "सिरदर्द", "डोकेदुखी", "डोकं दुख", "headache"
+            ])
+            hit = denied_swelling and high_bp and headache
+        # WEEKS_REGRESSED: gestation weeks decreased vs previous visit
+        elif rid == "WEEKS_REGRESSED":
+            if prev:
+                prev_gw = prev.get("fields", {}).get("gestWeeks")
+                cur_gw = fields.get("gestWeeks")
+                hit = prev_gw is not None and cur_gw is not None and cur_gw < prev_gw - (when.get("byAtLeast", 1) - 1)
+        # HB_IMPLAUSIBLE_JUMP: Hb jumped > 3 g/dL since previous visit
+        elif rid == "HB_IMPLAUSIBLE_JUMP":
+            if prev:
+                prev_hb = prev.get("fields", {}).get("hb")
+                cur_hb = fields.get("hb")
+                hit = prev_hb is not None and cur_hb is not None and cur_hb - prev_hb > when.get("value", 3)
+        # SAM_BUT_EATING: child MUAC < 11.5 but child eating well
+        elif rid == "SAM_BUT_EATING":
+            if btype == "child":
+                muac = fields.get("muacCm")
+                eating_well = any(w in raw for w in [
+                    "khana kha raha", "khana theek", "achha kha", "eating well", "eats well",
+                    "खाना खा रहा", "खाणी चांगली", "आहार चांगला", "चांगला खात"
+                ])
+                hit = muac is not None and muac < when.get("value", 11.5) and eating_well
+        if hit:
+            out.append({"code": rid, "en": rule["en"], "hi": rule["hi"], "severity": rule["severity"]})
+    return out
+
+
+@app.post("/api/validate")
+def validate(body: ValidateIn):
+    """Apply protocol validation rules to captured fields; returns missing evidence,
+    range violations and contradictions, plus a readiness verdict."""
+    red = PROTOCOL["readiness"]
+    blocking_missing_cfg = red.get("blockingIfMissing", {})
+    if isinstance(blocking_missing_cfg, dict):
+        need = blocking_missing_cfg.get(body.type, [])
+    else:
+        need = blocking_missing_cfg
+    missing = [f for f in need if body.fields.get(f) is None]
+    out_of_range = _range_issues(body.fields, body.type)
+    contradictions = _contradiction_issues(body.fields, body.profile, body.previousVisit, body.type)
+    blocking_contra = [c for c in contradictions if c["severity"] == "blocking"]
+    ready = not missing and not blocking_contra
+    return {
+        "ok": True,
+        "missing": missing,
+        "outOfRange": out_of_range,
+        "contradictions": contradictions,
+        "verdict": "READY" if ready else "NOT_READY",
+        "verdictText": red["verdicts"]["READY"] if ready else red["verdicts"]["NOT_READY"],
+    }
+
+
+@app.get("/api/dossier/{visit_id}")
+def dossier(visit_id: str):
+    """Structured task-completion quality dossier for expert review."""
+    with db() as con:
+        row = con.execute("""SELECT v.*, b.name, b.type, b.village, b.asha_name, b.data AS bdata
+            FROM visits v JOIN beneficiaries b ON b.id = v.beneficiary_id WHERE v.id=?""", (visit_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "visit not found")
+    d, b = json.loads(row["data"]), json.loads(row["bdata"])
+    # Run validation for the dossier
+    prev_row = None
+    with db() as con:
+        prev = con.execute("""SELECT * FROM visits WHERE beneficiary_id=? AND id != ? AND created_at < ?
+            ORDER BY created_at DESC LIMIT 1""", (row["beneficiary_id"], visit_id, row["created_at"])).fetchone()
+    if prev:
+        prev_row = {"fields": json.loads(prev["data"]).get("fields", {})}
+    val = validate(ValidateIn(type=row["type"], fields=d.get("fields", {}), profile=b, previousVisit=prev_row))
+    return {
+        "dossierId": visit_id,
+        "task": PROTOCOL["task"],
+        "beneficiary": {"id": row["beneficiary_id"], "name": row["name"], "type": row["type"], "village": row["village"], "profile": b},
+        "asha": {"id": row["asha_id"], "name": row["asha_name"]},
+        "visit": {"createdAt": row["created_at"], "syncedAt": row["synced_at"], "transcript": d.get("transcript", ""),
+                  "fields": d.get("fields", {}), "evidence": d.get("evidence", {}), "level": row["level"],
+                  "reasons": d.get("reasons", []), "action": d.get("action"),
+                  "photoCount": len(d.get("photos", [])), "photoChecks": d.get("photoChecks", []),
+                  "authorityAlert": d.get("authorityAlert")},
+        "validation": val,
+        "expertReview": {"status": row["status"], "required": True, "reviewer": "Medical Officer / ANM",
+                         "note": "Decision support only. Final clinical decision rests with the Medical Officer."},
+        "auditTrail": {"recordedAt": d.get("createdAt", row["created_at"]), "syncedAt": row["synced_at"],
+                       "protocolVersion": PROTOCOL["task"]["version"], "grounding": PROTOCOL["task"]["grounding"],
+                       "authorityBoundary": PROTOCOL["task"]["authorityBoundary"]},
+    }
 
 
 # Serves the landing page, ASHA app (/app/) and dashboard (/dashboard/); on Vercel too (see vercel.json).

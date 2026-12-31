@@ -1,89 +1,72 @@
-# ASHA Saathi: prototype
+# ASHA Saathi — Voice-and-Vision Offline AI Copilot
 
-Voice-first, offline AI co-pilot for ASHA workers. Team VictoryVerse, SVKM's NMIMS MPSTME Shirpur.
-SEVA FIRST Innovation Challenge 2026, Theme 2, REG-003-OP.
+**EY Techathon 7.0 · Challenge II: AI for every worker**
+Team **Vertex Victors** · SVKM's NMIMS MPSTME Shirpur
+- **Team Leader:** Lokesh Magare (B.Tech Computer Engineering, 3rd Year)
+- **Team Member:** Parth Bhoi (B.Tech Computer Science, 3rd Year)
 
-Two parts:
+ASHA Saathi helps India's ASHA workers complete checklist-driven antenatal and child home visits using **Marathi, Hindi, Hinglish, or English voice notes** plus **photo evidence with on-device blur/lighting quality checks**, validates every visit against a configurable protocol (`backend/protocols/asha_anc_visit.json`), detects **missing or contradictory observations**, refuses **out-of-authority requests** (prescriptions / diagnosis / safety certification), and generates a **review-ready Task Dossier** for the PHC Medical Officer / ANM.
+
+> **Authority boundary:** Decision support only. ASHA Saathi never makes a medical diagnosis, prescribes medication, or declares a case safe. The final clinical decision rests with the ANM / Medical Officer.
+
+## Parts
 
 | Part | URL | Who uses it |
 |---|---|---|
-| ASHA mobile app (installable PWA, works offline) | `/app/` | ASHA worker on her phone |
-| PHC dashboard | `/dashboard/` | Medical Officer / ANM on a laptop |
+| Landing page | `/` | Quick launcher for demo & judges |
+| ASHA mobile app (installable PWA, offline-first) | `/app/` | ASHA worker on her phone |
+| PHC Medical Officer dashboard | `/dashboard/` | Medical Officer / ANM reviewing synced dossiers |
 
-## Run it
+## Run Locally
 
-Needs Python 3.10+ and Node.js (Node is only for tests and demo data).
+Requires Python 3.10+ (and Node.js for tests/evaluation/seeding).
 
 ```bat
 run.bat
 ```
 
-or manually:
+Or manually:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-Open http://localhost:8000/app/ and http://localhost:8000/dashboard/ in **Chrome or Edge** (needed for voice input).
+Open http://localhost:8000/app/ and http://localhost:8000/dashboard/ in **Chrome or Edge** (for microphone voice input).
 
-Fill the dashboard with fictional demo cases from 3 other villages (server must be running):
+Seed fictional demo cases into the dashboard (while server is running):
 
 ```bash
 node tools/seed_demo.js
 ```
 
-Run the risk-engine tests:
+Run tests & evaluation:
 
 ```bash
-node --test tests/engine.test.js
+node --test tests/
+node tools/evaluate.js
 ```
 
-## Deploy on Vercel (live demo)
+## Key Capabilities (EY Techathon 7.0 · PS-2)
 
-1. Import this GitHub repo at vercel.com/new (Framework preset: **Other**, no build command). `vercel.json` routes `/api/*` to the FastAPI function in `api/index.py` and serves `web/` as static files.
-2. Add a database so the ASHA app and the dashboard share data: in the Vercel project open **Storage → Create → Neon (Postgres) → Connect**. This sets `DATABASE_URL` automatically. Redeploy after connecting.
-3. Open `https://<project>.vercel.app/dashboard/` and `https://<project>.vercel.app/app/`.
+- **Guided checklist**: shows live captured vs missing evidence (`BP`, `Hb`, `Weeks`, `Transcript` for pregnant women; `MUAC`, `Weight`, `Transcript` for children).
+- **Multilingual / code-mixed extraction**: parses Marathi, Hindi (including Devanagari digits and `बटा`), Hinglish, and English visit notes, including negation (`sujan nahi`, `सूज नाही`).
+- **Evidence linking**: every extracted field links back to its exact `source` (`transcript`) and matched quote span.
+- **Vision evidence quality check**: on-device `<canvas>` Laplacian variance sharpness + brightness + resolution check flags **blurred, too dark, overexposed, or low-resolution** photos and prompts retake.
+- **Protocol validation & contradictions**: checks mandatory fields by beneficiary type (`pregnant` vs `child`), physiological ranges, and contradictions (`DENIAL_VS_HIGHBP`, `WEEKS_REGRESSED`, `HB_IMPLAUSIBLE_JUMP`, `SAM_BUT_EATING`).
+- **Authority-boundary refusal**: deterministically catches requests for medicine/dosages or diagnosis/safety clearance and displays a bilingual refusal + MO/ANM escalation banner.
+- **Offline-first sync**: visits stay in `localStorage` when offline and automatically sync to `/api/sync` when back online.
+- **Structured Task Dossier**: viewable in both the ASHA app and the PHC dashboard modal, printable, and downloadable as JSON.
 
-On Vercel the server fills itself with fictional demo cases when the database is empty (`SEED_DEMO`, on by default there). Without a database it falls back to a temporary SQLite file in `/tmp`, which each serverless instance keeps separately, so connect Neon for a reliable demo. There is no login yet: everything on the hosted demo is fictional, so don't enter real patient data.
+## Honest Limits (State Clearly to Judges)
 
-## Open the app on a real phone
+- Prototype speech-to-text uses the browser's Web Speech API (requires internet). Typed input, sample chips, extraction, validation, blur check, and dossier generation all work **100% offline**. Roadmap replaces STT with on-device **AI4Bharat IndicConformer**.
+- Evaluation (48/48 = 100%) measures **rule consistency on synthetic visit notes**, not clinical validation (which requires doctor-labelled real cases).
+- SMS alerts are logged in the dashboard DB; production integrates an SMS/WhatsApp gateway (MSG91 / Twilio).
+- No authentication/encryption yet; all data is fictional demo data.
 
-Voice input and offline install only work over **https** (or on localhost). The Vercel link is already https. For a laptop-hosted demo, use ngrok:
+## Submission Files
 
-```bash
-ngrok http 8000
-```
-
-Open the `https://….ngrok-free.app/app/` link on the phone in Chrome, then use the menu: **Add to Home screen**. It now opens like an app and works without network.
-
-## What works
-
-- Register pregnant women and children (6 demo families are preloaded)
-- Speak a visit in **Marathi, Hindi or English** (Chrome speech recognition) or type it / tap a sample
-- Extracts weeks of pregnancy, BP, Hb, MUAC, weight and 15 danger signs, including negation ("sujan nahi")
-- Risk engine: RED / AMBER / GREEN with reasons in Hindi + English, based on MoHFW danger signs, Anemia Mukt Bharat Hb cut-offs and MUAC cut-offs
-- Read-aloud of the result, printable referral slip, follow-up date
-- **Offline**: tap the "ऑनलाइन" pill to simulate no network. Visits are stored on the phone and synced automatically when back online
-- PHC dashboard: live high-risk list, filters, risk by village, referral status (New / Called / Reached PHC / Closed), log of RED alerts to the Medical Officer + ANM
-
-## Honest limits (say these if judges ask)
-
-- Speech-to-text in the prototype uses the browser's built-in recognition, which needs internet. Typed input and the whole risk engine work fully offline. The plan replaces it with an on-device AI4Bharat IndicConformer model.
-- SMS alerts are logged on the dashboard, not actually sent. Production would use an SMS gateway (MSG91 / Twilio).
-- Rules cover a subset of MoHFW guidance and must be reviewed by our clinical advisor. The ML model is planned (days 21–45).
-- No login / encryption yet. Demo data is fictional.
-
-## Structure
-
-```
-backend/main.py          FastAPI server (SQLite locally, Postgres via DATABASE_URL)
-backend/demo_seed.json   fictional demo cases for hosted demos
-api/index.py             Vercel serverless entry point
-vercel.json              Vercel routing (API function + static web/)
-web/shared/engine.js     extraction + risk rules (shared by app, tests, seed script)
-web/app/                 ASHA PWA (index.html, app.js, app.css, sw.js)
-web/dashboard/           PHC dashboard
-tests/engine.test.js     10 tests (Hinglish, Devanagari, Marathi, negation, child MUAC)
-tools/seed_demo.js       fictional demo data for the dashboard
-```
+- Pitch deck: `submission/EY_Techathon_7.0_ASHA_Saathi_Pitch.pptx`
+- Jury & teammate explanation guide: `submission/JURY_AND_TEAM_GUIDE.md`
+- Live demo script: `DEMO_SCRIPT.md`

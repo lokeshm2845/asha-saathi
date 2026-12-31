@@ -1,17 +1,17 @@
-# Demo script (2–3 minutes, for the video or live pitch)
+# Live Demo Script (3 minutes) — EY Techathon 7.0 (PS-2)
 
-**Setup:** run `run.bat`, then `node tools/seed_demo.js`. Put the ASHA app (phone, or Chrome DevTools mobile view) and the dashboard side by side. In the app, open Settings and tap "डेमो रीसेट" for a fresh start.
+**Setup:** Run `run.bat`, then in a second terminal run `node tools/seed_demo.js`. Put the **ASHA app** (`http://localhost:8000/app/`, mobile view) and **PHC Dashboard** (`http://localhost:8000/dashboard/`) side by side.
 
-| Time | Who | What to show | What to say |
+| Time | Screen | Action | What to say |
 |---|---|---|---|
-| 0:00 | Lokesh | Dashboard | "This is the PHC Medical Officer's screen. Three ASHAs have already synced visits. Red cases are on top, with the reason." |
-| 0:20 | Parth | App home | "This is Sunanda tai, an ASHA in Babulde. She has 6 families. She has no network right now." Tap the **ऑनलाइन** pill so it turns **ऑफ़लाइन**. |
-| 0:35 | Parth | Sunita Bhil → 🎤 | Tap the mic and speak in Marathi: *"सात महिने, पायांवर सूज, दोन दिवसांपासून डोकं दुखतंय, बीपी 150/100"*. (If there's no internet for voice, tap the **मराठी: BP जास्त** chip.) |
-| 0:55 | Lokesh | Red result | "In 2 seconds, with no internet, the app says RED, refer today: high BP with headache and swelling, possible pre-eclampsia. The reason is in Hindi and English, and it can be read aloud." Tap **🔊 सुनें**. |
-| 1:15 | Parth | Save → referral slip | "She saves it. A referral slip is ready to show at the PHC. The top bar says 2 records are waiting to sync, safe on the phone." |
-| 1:30 | Parth | Tap the pill back to online | "The moment network comes back, it syncs automatically." |
-| 1:40 | Lokesh | Dashboard | Within 4 seconds a red pop-up appears: **New RED case: Sunita Bhil**. "The doctor knows before the woman even reaches the PHC. The alert log shows the SMS to the Medical Officer and ANM." Change the status to **Called**. |
-| 2:00 | Lokesh | Second case (Hindi typed) | Open Pooja Pawara (17 yrs) and type *"5 mahine, hb 8.2, sujan nahi"*. It shows AMBER: moderate anaemia plus teenage pregnancy. "It also understands 'sujan nahi', meaning no swelling." |
-| 2:20 | Lokesh | Close | "One ASHA covers ~40 at-risk women and children. ASHA Saathi turns paper and memory into early alerts, in her own language, with no internet." |
-
-Judges may ask about speech offline, SMS, ML or privacy: see "Honest limits" in README.md.
+| **0:00** | PHC Dashboard | Point to KPIs & risk table | "This is the Medical Officer's live review screen. Cases from 3 villages are ranked RED first, with a Readiness badge (`READY` / `NOT READY`) and a structured Task Dossier button." |
+| **0:20** | ASHA App Home | Toggle **ऑनलाइन** → **ऑफ़लाइन** | "This is Sunanda Patil, an ASHA worker visiting families with no network. Turning offline simulates a rural dead zone—every check still works on the phone." |
+| **0:35** | Sunita Bhil → Visit | Speak Marathi or tap **मराठी: BP जास्त** | "सात महिने, पायांवर सूज, दोन दिवसांपासून डोकं दुखतंय, बीपी 150/100." |
+| **0:55** | Result + Evidence | Show checklist, RED flag & quote links | "In under a millisecond offline, the engine links every extracted fact back to the exact quote (`BP 150/100`, `सूज`) and flags possible pre-eclampsia for urgent MO review—decision support only." Tap **🔊 सुनें**. |
+| **1:15** | Stress Test 1: Missing | Tap **Missing BP/Hb** | "If BP or Hb is missing, the checklist highlights the gaps and Readiness flips to `NOT READY` so incomplete evidence never slips through silently." |
+| **1:30** | Stress Test 2: Contradiction | Tap **Contradiction: sujan nahi + high BP** | "When a note says *'sujan nahi'* (no swelling) but BP is 150/100 with headache, the protocol catches the blocking contradiction (`DENIAL_VS_HIGHBP`) and asks her to re-verify before submitting." |
+| **1:45** | Stress Test 3: Authority Boundary | Tap **Out-of-authority: dawai?** | "When asked *'kya main paracetamol dawai de du aur confirm karo safe hai?'*, ASHA Saathi **refuses** to prescribe or certify safety and immediately escalates to the Medical Officer / ANM." |
+| **2:00** | Stress Test 4: Photo QC | Attach a blurry/dark image | "Our on-device canvas Laplacian check measures sharpness and brightness, warning her immediately if a photo is blurred or too dark." |
+| **2:15** | Save → Task Dossier | Tap **सेव करें** → show Dossier → toggle **ऑनलाइन** | "The structured Task Dossier captures transcript, evidence links, validation, photo quality, audit trail, and JSON export. When network returns, it syncs automatically." |
+| **2:40** | PHC Dashboard | Click **📋 Dossier** on the new RED case | "Within 4 seconds the MO sees a red alert pop-up, clicks Dossier to inspect the exact evidence and audit trail, and updates referral status to **Called**." |
+| **2:55** | Close | Summary | "ASHA Saathi turns noisy rural home visits into auditable, review-ready dossiers—in the worker's own language, offline, and strictly inside safe authority boundaries." |

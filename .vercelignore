@@ -1,5 +1,8 @@
 data/
 tests/
 tools/
+submission/
 .claude/
+run.bat
 *.md
+*.pptx

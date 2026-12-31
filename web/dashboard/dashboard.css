@@ -55,3 +55,21 @@ td select { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px;
 .toast.show { opacity: 1; transform: none; }
 @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 560px) { main { padding: 14px; } .kpis { grid-template-columns: repeat(2, 1fr); } .top { padding: 12px 14px; } }
+.badge.READY { background: var(--tint-green); color: var(--green); }
+.badge.NOT_READY { background: var(--tint-red); color: var(--red); }
+.auth-flag { color: var(--red); font-weight: 700; }
+.doss-btn { margin-top: 5px; border: 1px solid var(--navy); background: #fff; color: var(--navy); border-radius: 7px; padding: 3px 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.doss-btn:hover { background: var(--navy); color: #fff; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(18,24,38,.55); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.modal-backdrop[hidden] { display: none; }
+.modal { background: #fff; border-radius: 14px; max-width: 720px; width: 100%; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal-head { background: #2E2E38; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #FFE600; }
+.modal-head h3 { margin: 0; font-size: 16px; }
+.xbtn { border: 0; background: transparent; color: #fff; font-size: 18px; cursor: pointer; }
+.modal-body { padding: 16px; overflow-y: auto; font-size: 13.5px; line-height: 1.45; }
+.modal-body h4 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.d-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--bg); padding: 10px 12px; border-radius: 10px; }
+.d-auth { background: #2E2E38; color: #FFE600; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; }
+.modal-foot { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+.mbtn { border: 1px solid var(--line); background: #fff; color: var(--navy); border-radius: 8px; padding: 7px 14px; font-weight: 600; cursor: pointer; }
+.mbtn.dark { background: var(--navy); color: #fff; border-color: var(--navy); }

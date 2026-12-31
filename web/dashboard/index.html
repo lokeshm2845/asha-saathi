@@ -10,7 +10,7 @@
 <body>
   <header class="top">
     <div class="brand"><img src="../app/icon.svg" alt="" width="36" height="36">
-      <div><div class="title">ASHA Saathi · PHC Dashboard</div><div class="sub" id="phc">Medical Officer view · Kharde Bk PHC (demo), Shirpur, Dist. Dhule</div></div>
+      <div><div class="title">ASHA Saathi · PHC Dashboard</div><div class="sub" id="phc">EY Techathon 7.0 · Challenge II: AI for every worker · Expert Review (MO / ANM)</div></div>
     </div>
     <div class="live"><span class="dot"></span> Live · <span id="updated">-</span></div>
   </header>
@@ -26,7 +26,7 @@
           </div>
         </div>
         <div class="table-wrap"><table>
-          <thead><tr><th>Risk</th><th>Beneficiary</th><th>Village / ASHA</th><th>Why flagged</th><th>Visit</th><th>Referral status</th></tr></thead>
+          <thead><tr><th>Risk</th><th>Readiness</th><th>Beneficiary</th><th>Village / ASHA</th><th>Why flagged</th><th>Visit</th><th>Referral / Dossier</th></tr></thead>
           <tbody id="rows"></tbody>
         </table></div>
       </div>
@@ -35,8 +35,15 @@
         <div class="panel"><h2>Alerts sent (SMS to MO + ANM)</h2><div id="alerts" class="alerts"></div></div>
       </div>
     </section>
-    <p class="foot">Decision-support prototype. Flags follow MoHFW danger-sign guidance; final clinical decision rests with the Medical Officer. Team VictoryVerse, SVKM's NMIMS MPSTME Shirpur.</p>
+    <p class="foot">Decision-support prototype · EY Techathon 7.0 · Challenge II: AI for every worker. Flags follow MoHFW danger-sign guidance; final clinical decision rests with the Medical Officer. Team Vertex Victors, SVKM's NMIMS MPSTME Shirpur.</p>
   </main>
+  <div class="modal-backdrop" id="dossierModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><h3>📋 Task-Completion Quality Dossier</h3><button id="closeModal" class="xbtn">✕</button></div>
+      <div class="modal-body" id="dossierBody">Loading…</div>
+      <div class="modal-foot"><button class="mbtn" id="downloadDossierBtn">⬇ Download JSON</button><button class="mbtn dark" id="closeModal2">Close</button></div>
+    </div>
+  </div>
   <div class="toast" id="toast"></div>
   <script src="dashboard.js"></script>
 </body>
