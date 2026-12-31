@@ -3,6 +3,9 @@
 **Voice-and-Vision Offline AI Copilot for Antenatal & Child Home Visits**
 Built for **EY Techathon 7.0 · Challenge II: AI for every worker (Problem Statement 2)**
 
+**Live Demo:** [asha-saathi-ey.vercel.app](https://asha-saathi-ey.vercel.app/) ([ASHA App](https://asha-saathi-ey.vercel.app/app/) · [PHC Dashboard](https://asha-saathi-ey.vercel.app/dashboard/))  
+**GitHub Repository:** [github.com/lokeshm2845/asha-saathi](https://github.com/lokeshm2845/asha-saathi)
+
 | Team | Members | College |
 |---|---|---|
 | **Vertex Victors** | **Lokesh Magare** (Team Leader, B.Tech Computer Engineering, 3rd Year)<br>**Parth Bhoi** (Team Member, B.Tech Computer Science, 3rd Year) | SVKM's NMIMS MPSTME, Shirpur |
