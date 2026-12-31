@@ -1,4 +1,5 @@
 data/
+submission/
 __pycache__/
 *.pyc
 .env

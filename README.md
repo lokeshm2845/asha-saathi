@@ -64,9 +64,3 @@ node tools/evaluate.js
 - Evaluation (48/48 = 100%) measures **rule consistency on synthetic visit notes**, not clinical validation (which requires doctor-labelled real cases).
 - SMS alerts are logged in the dashboard DB; production integrates an SMS/WhatsApp gateway (MSG91 / Twilio).
 - No authentication/encryption yet; all data is fictional demo data.
-
-## Submission Files
-
-- Pitch deck: `submission/EY_Techathon_7.0_ASHA_Saathi_Pitch.pptx`
-- Jury & teammate explanation guide: `submission/JURY_AND_TEAM_GUIDE.md`
-- Live demo script: `DEMO_SCRIPT.md`
